@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Steam Game Search</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14;
+      --surface: #13161e;
+      --surface2: #1a1e2a;
+      --border: #2a2f3f;
+      --accent: #1b9aff;
+      --accent2: #00e5ff;
+      --text: #e8eaf0;
+      --text-muted: #7a8099;
+      --positive: #4cff91;
+      --negative: #ff4c6a;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* HEADER */
+    header {
+      background: linear-gradient(180deg, #0a0c12 0%, transparent 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+
+    .header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      height: 64px;
+    }
+
+    .logo {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--accent2);
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+
+    .logo span { color: var(--text-muted); font-weight: 400; }
+
+    /* SEARCH BAR */
+    .search-wrap {
+      flex: 1;
+      position: relative;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+      padding: 0.6rem 1rem 0.6rem 2.6rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-wrap input:focus { border-color: var(--accent); }
+
+    .search-icon {
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    /* MAIN LAYOUT */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 2rem;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      position: sticky;
+      top: 80px;
+      height: fit-content;
+    }
+
+    .sidebar h3 {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .genre-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: calc(100vh - 160px);
+      overflow-y: auto;
+    }
+
+    .genre-list::-webkit-scrollbar { width: 4px; }
+    .genre-list::-webkit-scrollbar-track { background: transparent; }
+    .genre-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .genre-btn {
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      padding: 0.4rem 0.75rem;
+      text-align: left;
+      transition: all 0.15s;
+    }
+
+    .genre-btn:hover { background: var(--surface2); color: var(--text); }
+    .genre-btn.active {
+      background: rgba(27, 154, 255, 0.12);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* RESULTS */
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+
+    .results-count {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .results-count span { color: var(--accent2); font-weight: 700; }
+
+    /* GAME GRID */
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .game-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .game-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: 0 8px 32px rgba(27, 154, 255, 0.15);
+    }
+
+    .game-img {
+      width: 100%;
+      aspect-ratio: 16/7;
+      object-fit: cover;
+      background: var(--surface2);
+      display: block;
+    }
+
+    .game-img-placeholder {
+      width: 100%;
+      aspect-ratio: 16/7;
+      background: linear-gradient(135deg, var(--surface2), var(--border));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 2rem;
+    }
+
+    .game-info {
+      padding: 0.75rem;
+    }
+
+    .game-name {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.3rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .game-genres {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .game-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .game-price {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--accent2);
+    }
+
+    .game-score {
+      font-size: 0.72rem;
+      color: var(--positive);
+    }
+
+    /* LOADING & EMPTY */
+    .state-msg {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--text-muted);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.1rem;
+      letter-spacing: 0.1em;
+    }
+
+    .loader {
+      display: inline-block;
+      width: 32px;
+      height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 1rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 640px;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .modal-img {
+      width: 100%;
+      aspect-ratio: 16/7;
+      object-fit: cover;
+      border-radius: 14px 14px 0 0;
+    }
+
+    .modal-body { padding: 1.5rem; }
+
+    .modal-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .modal-meta {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .badge {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 0.75rem;
+      padding: 0.25rem 0.6rem;
+      color: var(--text-muted);
+    }
+
+    .badge.price { color: var(--accent2); border-color: var(--accent2); }
+    .badge.pos { color: var(--positive); border-color: var(--positive); }
+    .badge.neg { color: var(--negative); border-color: var(--negative); }
+
+    .modal-about {
+      font-size: 0.88rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+
+    .modal-close {
+      position: sticky;
+      bottom: 1rem;
+      float: right;
+      background: var(--accent);
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      cursor: pointer;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 0.5rem 1.5rem;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 768px) {
+      .container { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+      .genre-list { flex-direction: row; flex-wrap: wrap; max-height: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">Wahuunnn<span>game<span></span>Search</span></div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Search games..." autocomplete="off" />
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <aside class="sidebar">
+    <h3>Genre</h3>
+    <div class="genre-list" id="genreList">
+      <button class="genre-btn active" data-genre="all">All Genres</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="results-header">
+      <div class="results-count" id="resultsCount">Loading...</div>
+    </div>
+    <div class="game-grid" id="gameGrid">
+      <div class="state-msg"><div class="loader"></div><br/>Loading games...</div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <img class="modal-img" id="modalImg" src="" alt="" />
+    <div class="modal-body">
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-meta" id="modalMeta"></div>
+      <div class="modal-about" id="modalAbout"></div>
+      <button class="modal-close" id="modalClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentGenre = 'all';
+  let debounceTimer;
+
+  // Load genres
+  async function loadGenres() {
+    const res = await fetch('/search/genres');
+    const genres = await res.json();
+    const list = document.getElementById('genreList');
+    genres.forEach(g => {
+      const btn = document.createElement('button');
+      btn.className = 'genre-btn';
+      btn.dataset.genre = g;
+      btn.textContent = g;
+      btn.addEventListener('click', () => selectGenre(g, btn));
+      list.appendChild(btn);
+    });
+  }
+
+  function selectGenre(genre, btn) {
+    currentGenre = genre;
+    document.querySelectorAll('.genre-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    doSearch();
+  }
+
+  // Search
+  async function doSearch() {
+    const q = document.getElementById('searchInput').value;
+    const grid = document.getElementById('gameGrid');
+    grid.innerHTML = '<div class="state-msg"><div class="loader"></div><br/>Searching...</div>';
+
+    const url = `/search?q=${encodeURIComponent(q)}&genre=${encodeURIComponent(currentGenre)}`;
+    const res = await fetch(url);
+    const games = await res.json();
+    renderGames(games);
+  }
+
+  function renderGames(games) {
+    const grid = document.getElementById('gameGrid');
+    const count = document.getElementById('resultsCount');
+    count.innerHTML = `<span>${games.length}</span> games found`;
+
+    if (games.length === 0) {
+      grid.innerHTML = '<div class="state-msg">No games found. Try a different search.</div>';
+      return;
+    }
+
+    grid.innerHTML = games.map(g => {
+      const price = parseFloat(g.price) === 0 ? 'Free' : `$${parseFloat(g.price).toFixed(2)}`;
+      const total = parseInt(g.positive) + parseInt(g.negative);
+      const score = total > 0 ? Math.round(parseInt(g.positive) / total * 100) : null;
+      const scoreHtml = score !== null ? `<span class="game-score">👍 ${score}%</span>` : '';
+      const imgHtml = g.headerImage
+        ? `<img class="game-img" src="${g.headerImage}" alt="${g.name}" loading="lazy" onerror="this.style.display='none'">`
+        : `<div class="game-img-placeholder">🎮</div>`;
+
+      return `
+        <div class="game-card" onclick="openModal(${JSON.stringify(g).replace(/"/g, '&quot;')})">
+          ${imgHtml}
+          <div class="game-info">
+            <div class="game-name">${g.name}</div>
+            <div class="game-genres">${g.genres || 'Unknown'}</div>
+            <div class="game-footer">
+              <span class="game-price">${price}</span>
+              ${scoreHtml}
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function openModal(game) {
+    const price = parseFloat(game.price) === 0 ? 'Free to Play' : `$${parseFloat(game.price).toFixed(2)}`;
+    const total = parseInt(game.positive) + parseInt(game.negative);
+    const score = total > 0 ? Math.round(parseInt(game.positive) / total * 100) : null;
+
+    document.getElementById('modalImg').src = game.headerImage || '';
+    document.getElementById('modalImg').style.display = game.headerImage ? 'block' : 'none';
+    document.getElementById('modalTitle').textContent = game.name;
+    document.getElementById('modalAbout').textContent = game.about || 'No description available.';
+    document.getElementById('modalMeta').innerHTML = `
+      <span class="badge price">${price}</span>
+      <span class="badge">${game.releaseDate}</span>
+      <span class="badge">${game.genres || 'Unknown'}</span>
+      ${score !== null ? `<span class="badge pos">👍 ${score}% Positive</span>` : ''}
+      ${parseInt(game.negative) > 0 ? `<span class="badge neg">👎 ${game.negative} Neg</span>` : ''}
+    `;
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  document.getElementById('modalClose').addEventListener('click', () => {
+    document.getElementById('modalOverlay').classList.remove('open');
+  });
+
+  document.getElementById('modalOverlay').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+  });
+
+  document.getElementById('searchInput').addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(doSearch, 350);
+  });
+
+  // Init
+  loadGenres();
+  doSearch();
+</script>
+</body>
+</html>
